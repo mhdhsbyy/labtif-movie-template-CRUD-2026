@@ -1,273 +1,301 @@
+
 <?php
 
-// Mendefinisikan konstanta untuk konfigurasi koneksi database.
-// define() digunakan untuk membuat konstanta yang nilainya tidak berubah.
+// konstanta untuk mengkonfigurasi koneksi ke database
+// define() digunakan untuk membuat konstanta yang nilainya tidak dapat diubah selama program berjalan.
+// Konstanta ini digunakan sebagai konfigurasi koneksi database
+// agar tidak perlu menuliskan informasi koneksi berulang kali.
 define('DB_HOST', 'localhost'); // Alamat server database.
 define('DB_USER', 'root');      // Username database.
 define('DB_PASS', '');          // Password database, kosong.
 define('DB_NAME', 'labtif_movie'); // Nama database yang digunakan.
 
 
-// Membuat class Database untuk mengelola koneksi dan query database.
 class Database
 {
-    // Properti untuk menyimpan koneksi MySQL dan query SQL.
-    // protected berarti dapat diakses dari class ini dan class turunannya.
+    // Attribute $mysqli digunakan untuk menyimpan objek koneksi database.
+    // Objek ini nantinya digunakan untuk menjalankan query SQL
+    // serta berinteraksi dengan database.
     protected $mysqli;
+
+    // Attribute $query digunakan untuk menyimpan query SQL
+    // yang sedang dibentuk atau akan dijalankan.
+    // Query dapat dibentuk secara bertahap melalui method table(), where(),
+    // insert(), update(), maupun delete().
     protected $query;
 
-    // Constructor dijalankan otomatis ketika objek Database dibuat.
+
+    // Constructor merupakan method yang otomatis dijalankan
+    // ketika class Database dibuat menjadi sebuah objek.
+    // Constructor ini digunakan untuk membuat koneksi ke database.
     function __construct()
     {
         // Membuat koneksi ke database menggunakan class mysqli.
-        // Parameter diambil dari konstanta yang telah didefinisikan sebelumnya.
+        // Parameter yang digunakan berasal dari konstanta konfigurasi:
+        // DB_HOST = alamat server database
+        // DB_USER = username database
+        // DB_PASS = password database
+        // DB_NAME = nama database yang akan dihubungkan
         $this->mysqli = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
 
-        // Memeriksa apakah koneksi database mengalami kesalahan.
+        // connect_errno digunakan untuk memeriksa apakah
+        // terjadi kesalahan ketika proses koneksi database.
+        // Jika nilainya bukan 0, berarti koneksi mengalami kegagalan.
         if ($this->mysqli->connect_errno) {
 
-            // Menampilkan pesan jika koneksi database gagal.
+            // Menampilkan pesan koneksi gagal beserta keterangan
+            // kesalahan yang diberikan oleh MySQL.
             // connect_error berisi informasi penyebab kegagalan koneksi.
             echo "Koneksi Gagal: " . $this->mysqli->connect_error;
         }
     }
 
-    // Method untuk menentukan tabel yang akan digunakan dalam query.
+
+    // Method table() digunakan untuk menentukan tabel database
+    // yang akan digunakan dalam query.
+    // Parameter $table berisi nama tabel yang ingin diakses.
     function table($table)
     {
-        // Membuat query SELECT untuk mengambil seluruh data dari tabel.
-        // Nama tabel diambil dari parameter $table.
+        // Membentuk query SELECT untuk mengambil seluruh kolom
+        // dan data dari tabel yang ditentukan.
+        // Contoh: table('movies') menghasilkan SELECT * FROM movies.
         $this->query = "SELECT * FROM $table";
 
-        // Mengembalikan objek Database itu sendiri,
-        // agar method lain dapat dipanggil secara berantai.
+        // Mengembalikan objek Database itu sendiri.
+        // return $this memungkinkan method lain dipanggil secara berantai
+        // atau dikenal sebagai method chaining.
+        // Contoh: ->table('movies')->where(['id' => 1])->get()
         return $this;
     }
 
-    // Method untuk menambahkan kondisi WHERE pada query.
-    // Parameter $arr berupa array asosiatif yang berisi kondisi pencarian.
-    // Jika tidak diberikan nilai, maka array kosong digunakan.
+
+    // Method where() digunakan untuk menambahkan kondisi WHERE
+    // pada query SQL yang telah dibentuk sebelumnya.
+    // Parameter $arr merupakan array asosiatif yang berisi
+    // nama kolom dan nilai yang akan digunakan sebagai kondisi.
+    // Contoh: ['id' => 1]
     public function where($arr = array())
     {
-        // Menyiapkan query WHERE untuk menambahkan kondisi pencarian.
+        // Membuat variabel $sql yang berisi perintah WHERE.
+        // Kondisi kolom dan nilai akan ditambahkan setelahnya.
         $sql = ' WHERE ';
 
-        // Memeriksa apakah array hanya memiliki satu kondisi.
+        // Memeriksa apakah array hanya memiliki satu elemen.
+        // count() digunakan untuk menghitung jumlah elemen di dalam array.
         if (count($arr) == 1) {
 
-            // Mengambil key dan value dari array.
-            // Key berisi nama kolom, sedangkan value berisi nilai yang dicari.
+            // foreach digunakan untuk mengambil key dan value dari array.
+            // $key berisi nama kolom.
+            // $value berisi nilai yang akan dicocokkan.
             foreach ($arr as $key => $value) {
 
-                // Menambahkan kondisi ke query SQL.
+                // Menambahkan kondisi kolom = nilai ke dalam query.
                 // Contoh: WHERE id = 1
                 $sql .= $key . ' = ' . $value;
             }
+
         } else {
 
-            // Jika kondisi lebih dari satu, maka setiap kondisi
-            // akan ditambahkan menggunakan AND.
+            // Jika array memiliki lebih dari satu elemen,
+            // maka setiap kondisi akan ditambahkan menggunakan AND.
+            // AND digunakan agar seluruh kondisi harus terpenuhi.
             foreach ($arr as $key => $value) {
 
-                // Menambahkan kondisi ke query SQL.
-                // Contoh: id = '1' AND title = 'Jumbo'
+                // Menambahkan kondisi ke dalam query.
+                // Contoh: WHERE title = 'Avengers' AND genre = 'Action' AND
                 $sql .= $key . " = '" . $value . "' AND ";
             }
 
-            // Menghapus 5 karakter terakhir dari query,
-            // yaitu " AND " agar query tidak diakhiri AND.
+            // substr() digunakan untuk memotong string.
+            // -5 berarti menghapus 5 karakter terakhir.
+            // Bagian ini menghapus teks AND beserta spasi di akhir query
+            // agar query tidak berakhir dengan AND.
             $sql = substr($sql, 0, -5);
         }
 
-        // Menambahkan query WHERE ke query sebelumnya.
-        // Misalnya, query SELECT * FROM movies ditambah WHERE id = 1.
+        // Menggabungkan query WHERE yang telah dibuat
+        // dengan query sebelumnya yang tersimpan di attribute $query.
+        // Contoh: SELECT * FROM movies WHERE id = 1
         $this->query .= $sql;
 
-        // Mengembalikan objek Database agar method dapat dirangkai.
+        // Mengembalikan objek Database agar method dapat
+        // dipanggil secara berantai dengan method lainnya.
         return $this;
     }
 
-    // Method untuk menjalankan query SELECT dan mengambil hasilnya.
+
+    // Method get() digunakan untuk menjalankan query SELECT
+    // dan mengambil data dari database.
     function get()
-{
-    // Menjalankan query SQL yang telah disimpan di properti $query.
-    // Hasil query disimpan ke variabel $result.
-    $result = $this->mysqli->query($this->query);
+    {
+        // Menjalankan query SQL yang tersimpan di attribute $query
+        // menggunakan method query() milik mysqli.
+        // Hasil query disimpan ke dalam variabel $result.
+        $result = $this->mysqli->query($this->query);
 
-    // Memeriksa apakah query gagal dijalankan.
-    if (!$result) {
+        // Memeriksa apakah query gagal dijalankan.
+        // Jika $result bernilai false, berarti terjadi kesalahan query.
+        if (!$result) {
 
-        // Menghentikan program dan menampilkan pesan kesalahan query.
-        // mysqli->error berisi informasi kesalahan dari database.
-        die("Query gagal: " . $this->mysqli->error);
+            // die() digunakan untuk menghentikan program.
+            // Pesan yang ditampilkan berisi keterangan kegagalan query
+            // dari MySQL melalui attribute error.
+            die("Query gagal: " . $this->mysqli->error);
+        }
+
+        // fetch_all() digunakan untuk mengambil seluruh baris hasil query.
+        // MYSQLI_ASSOC membuat hasil data berbentuk array asosiatif,
+        // sehingga setiap nilai dapat diakses berdasarkan nama kolom.
+        // Contoh: $data[0]['title']
+        return $result->fetch_all(MYSQLI_ASSOC);
     }
 
-    // Mengambil seluruh hasil query dalam bentuk array asosiatif.
-    // MYSQLI_ASSOC membuat data menggunakan nama kolom sebagai key.
-    return $result->fetch_all(MYSQLI_ASSOC);
-}
 
-    // Contoh query SELECT:
-    // SELECT * FROM movies
-
-    // Contoh query INSERT:
-    // INSERT INTO movies (title, genre, description, cover)
-    // VALUES ('Burung hantu', 'horror', 'asdhfuahds', 'foto.jpg')
-
-    // Method untuk menambahkan data baru ke dalam tabel.
-    // Parameter $arr berisi data yang ingin dimasukkan.
+    // Method insert() digunakan untuk menambahkan data baru
+    // ke dalam tabel database.
+    // Parameter $arr berisi nama kolom dan nilai yang akan disimpan.
+    // Contoh: ['title' => 'Avengers', 'genre' => 'Action']
     public function insert($arr = array())
     {
-        // Mengubah query SELECT menjadi INSERT.
-        // Contoh: SELECT * FROM movies menjadi INSERT INTO movies.
+        // Mengubah query SELECT yang sebelumnya dibentuk oleh table()
+        // menjadi query INSERT.
+        // SELECT * FROM movies diubah menjadi INSERT INTO movies.
         $this->query = str_replace('SELECT * FROM', 'INSERT INTO', $this->query);
 
-        // Variabel untuk menampung nama-nama kolom yang akan diisi.
+        // Variabel $columns digunakan untuk menampung
+        // nama-nama kolom yang akan dimasukkan ke database.
         $columns = '';
 
-        // Variabel untuk menampung nilai data yang akan dimasukkan.
+        // Variabel $vals digunakan untuk menampung
+        // nilai-nilai data yang akan dimasukkan ke database.
         $vals = '';
 
-        // Melakukan perulangan pada setiap data di dalam array $arr.
+        // Melakukan perulangan pada array data yang diterima.
+        // $key berisi nama kolom, sedangkan $value berisi nilai data.
         foreach ($arr as $key => $value) {
 
             // Menambahkan nama kolom ke variabel $columns.
-            // Contoh: title, genre, description, cover
+            // Setiap nama kolom dipisahkan dengan koma dan spasi.
+            // Contoh: title, genre, description, cover,
             $columns .= $key . ", ";
 
             // Menambahkan nilai data ke variabel $vals.
-            // Setiap nilai dibungkus dengan tanda petik.
+            // Setiap nilai dibungkus tanda petik satu
+            // dan dipisahkan dengan koma dan spasi.
+            // Contoh: 'Avengers', 'Action', 'Film superhero', 'poster.jpg',
             $vals .= "'" . $value . "', ";
         }
 
-        // Menggabungkan nama kolom dan nilai ke query INSERT.
-        // substr() digunakan untuk menghilangkan koma dan spasi terakhir.
-        // Hasil contoh:
-        // INSERT INTO movies (title, genre) VALUES ('Jumbo', 'Drama')
+        // Menggabungkan query INSERT dengan daftar kolom dan nilai.
+        // substr() digunakan untuk menghapus 2 karakter terakhir
+        // berupa koma dan spasi pada $columns maupun $vals.
+        // Query yang dihasilkan misalnya:
+        // INSERT INTO movies (title, genre) VALUES ('Avengers', 'Action')
         $this->query .= " (" . substr($columns, 0, -2) . ") VALUES (" . substr($vals, 0, -2) . ")";
 
-        // Menampilkan query SQL untuk keperluan pengecekan/debugging.
-        // echo $this->query;
-
-        // Menyiapkan query menggunakan prepare().
-        // Jika gagal, program akan berhenti dan menampilkan error.
+        // prepare() digunakan untuk mempersiapkan query SQL
+        // sebelum dijalankan.
+        // Jika proses prepare gagal, maka die() akan menghentikan program
+        // dan menampilkan pesan error dari MySQL.
         $q = $this->mysqli->prepare($this->query) or die($this->mysqli->error);
 
-        // Komentar untuk pengecekan error prepare secara manual.
-        // Bagian ini tidak dijalankan karena masih dalam komentar.
-        // if (!$q) {
-        //     die($this->mysqli->error);
-        // }
-
-        // Menjalankan query INSERT yang telah disiapkan.
+        // execute() digunakan untuk menjalankan query yang telah disiapkan.
+        // Jika query berhasil dijalankan, method mengembalikan true.
         if ($q->execute()) {
-
-            // Mengembalikan nilai true jika query berhasil dijalankan.
             return true;
         }
-
-        // Alternatif menjalankan query secara langsung.
-        // $q->execute();
-
-        // Menampilkan query SQL untuk pengecekan.
-        // echo $this->query;
     }
 
-    // Contoh query UPDATE:
-    // UPDATE table SET column1 = "value1", column2 = "value2" WHERE condition;
 
-    // Method untuk memperbarui data pada tabel.
-    // Parameter $arr berisi kolom dan nilai baru yang akan diubah.
-    function update($arr = array()) {
-
-        // Karena pemanggilan method menggunakan table()->where()->update()
-        // maka query awal berbentuk SELECT * FROM ... WHERE ...
-        // Di sini SELECT * FROM diubah menjadi UPDATE.
+    // Method update() digunakan untuk memperbarui data
+    // yang sudah ada di dalam tabel database.
+    // Parameter $arr berisi kolom dan nilai baru yang ingin diperbarui.
+    function update($arr = array())
+    {
+        // Karena pemanggilan method dilakukan menggunakan:
+        // ->table()->where()->update()
+        // maka query awal yang terbentuk adalah SELECT * FROM ... WHERE ...
+        // Pada bagian ini SELECT * FROM diganti menjadi UPDATE
+        // untuk membentuk query pembaruan data.
         $this->query = str_replace('SELECT * FROM', 'UPDATE', $this->query);
 
-        // Memisahkan query menjadi dua bagian berdasarkan WHERE.
-        // Bagian pertama berisi UPDATE nama_tabel.
-        // Bagian kedua berisi kondisi WHERE.
-        $part = explode(' WHERE ', $this->query); 
+        // explode() digunakan untuk memisahkan query menjadi dua bagian
+        // berdasarkan kata WHERE.
+        // $part[0] berisi query sebelum WHERE (nama tabel).
+        // $part[1] berisi query kondisi setelah WHERE.
+        // Contoh:
+        // UPDATE movies WHERE id = 1
+        // part[0] = UPDATE movies
+        // part[1] = id = 1
+        $part = explode(' WHERE ', $this->query);
 
-        // Variabel untuk menampung bagian SET pada query UPDATE.
+        // Variabel $val digunakan untuk menampung
+        // kolom dan nilai yang akan diperbarui.
         $val = '';
 
-        // Melakukan perulangan terhadap data yang ingin diperbarui.
+        // Melakukan perulangan terhadap array data update.
         foreach ($arr as $key => $value) {
 
-            // Membentuk pasangan kolom dan nilai untuk SET.
-            // Contoh: title = 'Jumbo', genre = 'Animasi'
-            $val .= $key . " = '" . $value . "', "; 
+            // Membentuk pasangan kolom dan nilai untuk query UPDATE.
+            // Setiap pasangan dipisahkan dengan koma dan spasi.
+            // Contoh: title = 'Avengers', genre = 'Action',
+            $val .= $key . " = '" . $value . "', ";
         }
 
         // Merangkai kembali query UPDATE.
-        // $part[0] berisi nama tabel.
+        // part[0] berisi UPDATE dan nama tabel.
+        // SET digunakan untuk menentukan kolom yang akan diperbarui.
         // substr($val, 0, -2) menghapus koma dan spasi terakhir.
-        // $part[1] berisi kondisi WHERE.
-        // Hasil contoh:
-        // UPDATE movies SET title = 'Jumbo' WHERE id = 1
-        $this->query = $part[0] . " SET " . substr($val, 0, -2) . " WHERE ". $part[1];
+        // part[1] berisi kondisi WHERE untuk menentukan data yang diperbarui.
+        // Contoh hasil query:
+        // UPDATE movies SET title = 'Avengers', genre = 'Action' WHERE id = 1
+        $this->query = $part[0] . " SET " . substr($val, 0, -2) . " WHERE " . $part[1];
 
-        // Menyiapkan query UPDATE menggunakan prepare().
-        // Jika gagal, program berhenti dan menampilkan error database.
+        // prepare() digunakan untuk mempersiapkan query UPDATE
+        // sebelum dijalankan ke database.
+        // Jika prepare gagal, program akan dihentikan
+        // dan pesan error dari MySQL ditampilkan.
         $q = $this->mysqli->prepare($this->query) or die($this->mysqli->error);
 
-        // Menjalankan query UPDATE untuk memperbarui data.
-        $q->execute();
+        // execute() digunakan untuk menjalankan query UPDATE.
+        // Jika query berhasil dijalankan, method mengembalikan true.
+        if ($q->execute()) {
+            return true;
+        }
 
-        // Menampilkan query SQL untuk pengecekan.
+        // Baris berikut merupakan komentar yang sebelumnya digunakan
+        // untuk keperluan debugging atau melihat proses pembentukan query.
+        // Jika diaktifkan, echo dapat digunakan untuk menampilkan
+        // query dan bagian-bagian string yang membentuk query UPDATE.
         // echo $this->query . "<br>";
-
-        // Menampilkan bagian query sebelum WHERE.
         // echo $part[0] . "<br>";
-
-        // Menampilkan kondisi WHERE.
         // echo $part[1] . "<br>";
-
-        // Menampilkan isi bagian SET.
         // echo $val . "<br>";
-
     }
 
-    // Contoh query DELETE:
+
     // DELETE FROM table WHERE ....
-
-    // Method untuk menghapus data dari tabel.
-    function delete() {
-
-        // Mengubah query SELECT * menjadi DELETE.
-        // Contoh: SELECT * FROM movies WHERE id = 1
-        // menjadi: DELETE FROM movies WHERE id = 1
+    // Method delete() digunakan untuk menghapus data
+    // dari tabel database berdasarkan query yang telah dibentuk.
+    // Biasanya dipanggil menggunakan:
+    // ->table('movies')->where(['id' => 1])->delete()
+    function delete()
+    {
+        // Mengubah query SELECT * yang sebelumnya dibentuk oleh table()
+        // menjadi query DELETE.
+        // Contoh:
+        // SELECT * FROM movies WHERE id = 1
+        // diubah menjadi:
+        // DELETE FROM movies WHERE id = 1
         $this->query = str_replace('SELECT *', 'DELETE', $this->query);
 
-        // Menyiapkan query DELETE menggunakan prepare().
-        // Jika gagal, program berhenti dan menampilkan error.
+        // prepare() digunakan untuk mempersiapkan query DELETE
+        // sebelum dijalankan.
+        // Jika prepare gagal, program dihentikan dan error ditampilkan.
         $q = $this->mysqli->prepare($this->query) or die($this->mysqli->error);
 
-        // Menjalankan query DELETE untuk menghapus data.
+        // execute() menjalankan query DELETE yang telah disiapkan.
+        // Data pada tabel akan dihapus sesuai kondisi WHERE.
         $q->execute();
     }
 }
-
-
-// Contoh penggunaan class Database.
-// Bagian ini tidak dijalankan karena masih dalam komentar.
-
-// Membuat objek Database.
-// $db = new Database();
-
-// Mengambil seluruh data dari tabel movies.
-// echo $db->table('movies')->get();
-
-// Menambahkan data film baru ke tabel movies.
-// $db->table('movies')->insert([
-//     'title' => 'adsf',
-//     'genre' => 'asdfdsf',
-//     'description' => 'asdfsdf',
-//     'cover' => 'adsfsfs'
-// ]);
-
-// Memperbarui data film dengan ID 1.
-// Mengubah judul dan genre film.
-// $db->table('movies')->where(['id' => '1'])->update(['title' => 'Contoh', 'genre' => 'Contoh Genre']);

@@ -163,61 +163,41 @@
         <tbody>
           <?php
           require_once "controller/movie.php";
-          
-          // Membuat objek dari class Movie.
-          // Constructor Movie akan membuat koneksi ke database.
           $movie = new Movie();
-
-          // Memanggil method getAllMovies() untuk mengambil seluruh data film
-          // dari database, kemudian menyimpannya ke variabel $datas.
           $datas = $movie->getAllMovies();
-
-          // Membuat variabel nomor urut yang dimulai dari angka 1.
           $i = 1;
-
-          // Melakukan perulangan untuk setiap data film yang ada di dalam $datas.
-          // Setiap data film disimpan sementara ke variabel $data.
           foreach ($datas as $data) {
           ?>
-
             <tr>
-              <!-- Menampilkan nomor urut film, kemudian menaikkan nilainya 1 -->
               <td><?= $i++ ?></td>
-
               <td>
-                <!-- Menampilkan gambar poster film dari folder images -->
                 <img src="images/<?= $data['cover'] ?>" alt="Poster Film">
               </td>
-
-              <!-- Menampilkan judul film dari database -->
               <td><?= $data['title'] ?></td>
-
-              <!-- Menampilkan genre film dari database -->
               <td><?= $data['genre'] ?></td>
-
-              <!-- Menampilkan deskripsi film dari database -->
               <td class="deskripsi"><?= $data['description'] ?></td>
-
               <td class="aksi">
-                <!-- Tombol Edit untuk menuju halaman edit film berdasarkan ID -->
-                <a href="edit.html?id=1">
+
+                <!-- modifikasi href="" tombol edit agar mengarah ke tombol file form.php -->
+                <!-- dan mengirimkan id data movie -->
+                <a href="">
                   <button type="button" class="edit">Edit</button>
                 </a>
 
-                <!-- Form untuk mengirim permintaan penghapusan film -->
-                <form action="hapus.php" method="post">
+                <!-- modifikasi action="" form hapus agar mengarah ke file delete.php -->
+                <!-- dan tambahkan properti onsumbit="" untuk menampilkan alert confirm box -->
+                <form action="" method="post">
 
-                  <!-- Input tersembunyi untuk mengirim ID film ke hapus.php -->
-                  <input type="hidden" name="id" value="1">
+                  <!-- modifikasi value="" agar mengirimkan id data movie -->
+                  <input type="hidden" name="id" value="">
 
-                  <!-- Tombol untuk mengirim form penghapusan -->
-                  <button type="submit" class="hapus">Hapus</button>
+                  <!-- beri type"submit" agar bisa mengirimkan id -->
+                  <button type="" class="hapus">Hapus</button>
                 </form>
               </td>
             </tr>
 
           <?php
-            // Mengakhiri perulangan foreach.
           }
           ?>
         </tbody>

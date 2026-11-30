@@ -1,10 +1,28 @@
+
+<?php
+require_once __DIR__ . "/../controller/movie.php";
+
+// buat objek movie
+
+// buat variable $id untuk pengecekan data id yg dikirimkan dari btn edit
+
+// buat variable $isEdit untuk mengecek id tidak boleh kosong
+
+// buat variable $film beri nilai awal null
+
+// buat kondisi if untuk mengecek variable $isEdit 
+// jika ada datanya ambil data berdasarkan id tersebut
+// jika tidak ada kasih nilai 0
+
+?>
+
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Tambah Film - Labtif Movie</title>
+    <title><?= $isEdit ? 'Edit Film' : 'Tambah Film' ?> - Labtif Movie</title>
 
     <style>
         * {
@@ -107,110 +125,110 @@
         .kembali:hover {
             background-color: #ddd;
         }
+
+        .poster-preview {
+            width: 130px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+        }
     </style>
 </head>
 
 <body>
 
     <div class="container">
-        <h1>Tambah Film</h1>
-        <p class="subtitle">Masukkan informasi film baru untuk menambahkan film ke koleksi Labtif Movie.</p>
+
+        <h1><?= $isEdit ? 'Edit Film' : 'Tambah Film' ?></h1>
+
+        <p class="subtitle">
+            <?= $isEdit
+                ? 'Perbarui informasi film yang sudah tersedia di koleksi Labtif Movie.'
+                : 'Masukkan informasi film baru untuk menambahkan film ke koleksi Labtif Movie.' ?>
+        </p>
 
         <form method="post" enctype="multipart/form-data">
 
             <div class="form-group">
                 <label for="title">Judul Film</label>
-                <input type="text" id="title" name="title" placeholder="Masukkan judul film" required>
+                <input type="text" id="title" name="title"
+                    placeholder="Masukkan judul film"
+                    value="<?= htmlspecialchars($film['title'] ?? '') ?>" required>
             </div>
 
             <div class="form-group">
                 <label for="genre">Genre</label>
-                <input type="text" id="genre" name="genre" placeholder="Masukkan genre film" required>
+                <input type="text" id="genre" name="genre"
+                    placeholder="Masukkan genre film"
+                    value="<?= htmlspecialchars($film['genre'] ?? '') ?>" required>
             </div>
 
             <div class="form-group">
                 <label for="description">Deskripsi</label>
-                <textarea id="description" name="description" placeholder="Masukkan deskripsi film" required></textarea>
+                <textarea id="description" name="description"
+                    placeholder="Masukkan deskripsi film"
+                required><?= htmlspecialchars($film['description'] ?? '') ?></textarea>
             </div>
 
             <div class="form-group">
                 <label for="cover">Poster Film</label>
-                <input type="file" id="cover" name="cover" accept="image/*" required>
+
+            <?php if ($isEdit): ?>
+                <p>Poster saat ini:</p>
+                <img src="../images/<?= htmlspecialchars($film['cover']) ?>"
+                    alt="Poster film"
+                    class="poster-preview">
+
+                <p class="subtitle">Kosongkan jika tidak ingin mengganti poster.</p>
+            <?php endif; ?>
+
+                <input type="file" id="cover" name="cover"
+                    accept="image/*" <?= $isEdit ? '' : 'required' ?>>
             </div>
 
             <div class="button-group">
-                <button type="submit" name="submit" class="simpan">Simpan Film</button>
+                <button type="submit"
+                    name="<?= $isEdit ? 'update' : 'submit' ?>"
+                    class="simpan">
+                    <?= $isEdit ? 'Update Film' : 'Simpan Film' ?>
+                </button>
+
                 <a href="../index.php" class="kembali">Kembali</a>
             </div>
 
         </form>
 
         <?php
-        require_once __DIR__ . "/../controller/movie.php";
-
-        // Membuat objek Movie agar dapat menggunakan method
-        // yang tersedia di dalam class Movie.
+        // LOGIC TAMBAH DATA
         $movie = new Movie();
 
-        // Memeriksa apakah tombol submit pada form telah dikirim.
-        // isset() digunakan untuk mengecek apakah variabel tersebut tersedia.
         if (isset($_POST['submit'])) {
-
-            // Mengambil nilai judul film dari form menggunakan metode POST.
             $title = $_POST['title'];
-
-            // Mengambil nilai genre film dari form menggunakan metode POST.
             $genre = $_POST['genre'];
-
-            // Mengambil nilai deskripsi film dari form menggunakan metode POST.
             $description = $_POST['description'];
 
-            // Mengambil nama file cover yang diunggah melalui form.
-            // $_FILES digunakan untuk mengakses informasi file yang diupload.
-            // ['name'] berisi nama asli file.
             $cover = $_FILES['cover']['name'];
-
-            // Menentukan lokasi penyimpanan file cover.
-            // ../ digunakan untuk naik satu folder.
-            // images/ merupakan folder tempat gambar akan disimpan.
-            // basename() mengambil nama file dari suatu path.
             $path = "../images/" . basename($cover);
 
-            // Memindahkan file yang diupload dari lokasi sementara
-            // ke folder images yang telah ditentukan pada variabel $path.
-            // tmp_name berisi lokasi sementara file yang diupload.
             move_uploaded_file($_FILES['cover']['tmp_name'], $path);
 
-            // Membuat array asosiatif yang berisi data film.
-            // Data ini nantinya akan dikirim ke method addMovie()
-            // untuk disimpan ke database.
             $data = [
-                // Menyimpan judul film ke dalam array dengan key title.
                 'title' => $title,
-
-                // Menyimpan genre film ke dalam array dengan key genre.
                 'genre' => $genre,
-
-                // Menyimpan deskripsi film ke dalam array dengan key description.
                 'description' => $description,
-
-                // Menyimpan nama file cover ke dalam array dengan key cover.
                 'cover' => $cover
             ];
 
-            // Memanggil method addMovie() dari objek $movie
-            // untuk menyimpan data film ke database.
-            // Jika proses penyimpanan berhasil dan mengembalikan true,
-            // maka kode di dalam if akan dijalankan.
             if ($movie->addMovie($data)) {
-
-                // Menampilkan alert (popup) bahwa data berhasil disimpan.
-                // window.location.href digunakan untuk mengarahkan
-                // pengguna kembali ke halaman index.php.
                 echo "<script>alert('Data berhasil disimpan'); window.location.href='../index.php';</script>";
             }
         }
         ?>
+
+        <?php 
+        // LOGIC UPDATE DATA DISINI
+        
+        ?>
+
     </div>
 
 </body>
